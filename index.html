@@ -426,12 +426,23 @@
           <!-- gallery_data.js 에 등록된 사진이 여기에 자동으로 렌더링됩니다 -->
         </div>
 
-        <!-- Lightbox Modal (사진만 확대 표시) -->
+        <!-- Lightbox Modal (사진 확대 + 이전/다음 스와이프) -->
         <div id="gallery-modal" class="gallery-modal" onclick="closeLightbox()">
+          <button type="button" class="modal-close-btn" onclick="event.stopPropagation(); closeLightbox()" aria-label="닫기">&times;</button>
+          <button type="button" class="modal-nav-btn modal-prev-btn" onclick="event.stopPropagation(); navigateLightbox(-1)" aria-label="이전 사진">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="15 18 9 12 15 6"></polyline>
+            </svg>
+          </button>
           <div class="modal-content" onclick="event.stopPropagation()">
-            <button class="modal-close-btn" onclick="closeLightbox()" aria-label="닫기">&times;</button>
             <img id="modal-img" src="" alt="갤러리 사진 확대">
           </div>
+          <button type="button" class="modal-nav-btn modal-next-btn" onclick="event.stopPropagation(); navigateLightbox(1)" aria-label="다음 사진">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="9 18 15 12 9 6"></polyline>
+            </svg>
+          </button>
+          <div id="modal-counter" class="modal-counter" aria-live="polite"></div>
         </div>
       </div>
     </section>
@@ -531,21 +542,65 @@
       grid.innerHTML = photos.map((src, idx) => {
         const encoded = encodeURI(src);
         return `
-          <div class="gallery-photo-item" data-src="${encoded}">
+          <div class="gallery-photo-item" data-index="${idx}" data-src="${encoded}">
             <img src="${encoded}" alt="갤러리 사진 ${idx + 1}" loading="lazy" onerror="if(this.src!=='${src}') this.src='${src}';">
           </div>
         `;
       }).join('');
     }
 
-    function openLightbox(src) {
-      const modal = document.getElementById('gallery-modal');
+    let currentGalleryIndex = 0;
+
+    function getGalleryPhotos() {
+      return (window.GALLERY_PHOTOS && Array.isArray(window.GALLERY_PHOTOS)) ? window.GALLERY_PHOTOS : [];
+    }
+
+    function updateLightboxImage() {
+      const photos = getGalleryPhotos();
       const img = document.getElementById('modal-img');
-      if (modal && img) {
-        img.src = src;
-        modal.classList.add('active');
-        document.body.style.overflow = 'hidden';
+      const counter = document.getElementById('modal-counter');
+      const prevBtn = document.querySelector('.modal-prev-btn');
+      const nextBtn = document.querySelector('.modal-next-btn');
+      if (!img || photos.length === 0) return;
+
+      const rawSrc = photos[currentGalleryIndex];
+      const encoded = encodeURI(rawSrc);
+      img.src = encoded;
+      img.alt = `갤러리 사진 ${currentGalleryIndex + 1}`;
+      img.onerror = function() {
+        if (this.src !== rawSrc) this.src = rawSrc;
+      };
+
+      if (counter) {
+        counter.textContent = `${currentGalleryIndex + 1} / ${photos.length}`;
       }
+      const showNav = photos.length > 1;
+      if (prevBtn) prevBtn.style.display = showNav ? '' : 'none';
+      if (nextBtn) nextBtn.style.display = showNav ? '' : 'none';
+    }
+
+    function openLightbox(indexOrSrc) {
+      const modal = document.getElementById('gallery-modal');
+      const photos = getGalleryPhotos();
+      if (!modal || photos.length === 0) return;
+
+      if (typeof indexOrSrc === 'number' && !isNaN(indexOrSrc)) {
+        currentGalleryIndex = (indexOrSrc + photos.length) % photos.length;
+      } else {
+        const foundIdx = photos.findIndex(p => encodeURI(p) === indexOrSrc || p === indexOrSrc);
+        currentGalleryIndex = foundIdx >= 0 ? foundIdx : 0;
+      }
+
+      updateLightboxImage();
+      modal.classList.add('active');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function navigateLightbox(step) {
+      const photos = getGalleryPhotos();
+      if (photos.length <= 1) return;
+      currentGalleryIndex = (currentGalleryIndex + step + photos.length) % photos.length;
+      updateLightboxImage();
     }
 
     function closeLightbox() {
@@ -557,7 +612,11 @@
     }
 
     document.addEventListener('keydown', function(e) {
+      const modal = document.getElementById('gallery-modal');
+      if (!modal || !modal.classList.contains('active')) return;
       if (e.key === 'Escape') closeLightbox();
+      if (e.key === 'ArrowLeft') navigateLightbox(-1);
+      if (e.key === 'ArrowRight') navigateLightbox(1);
     });
 
     document.addEventListener('DOMContentLoaded', function() {
@@ -569,11 +628,40 @@
       if (grid) {
         grid.addEventListener('click', function(e) {
           const item = e.target.closest('.gallery-photo-item');
-          if (item && item.dataset.src) {
+          if (item && item.dataset.index !== undefined) {
+            openLightbox(parseInt(item.dataset.index, 10));
+          } else if (item && item.dataset.src) {
             openLightbox(item.dataset.src);
           }
         });
       }
+
+      // Lightbox touch swipe for mobile
+      const modal = document.getElementById('gallery-modal');
+      if (modal) {
+        let modalTouchX = 0;
+        let modalTouchY = 0;
+        modal.addEventListener('touchstart', function(e) {
+          if (e.changedTouches && e.changedTouches[0]) {
+            modalTouchX = e.changedTouches[0].screenX;
+            modalTouchY = e.changedTouches[0].screenY;
+          }
+        }, { passive: true });
+
+        modal.addEventListener('touchend', function(e) {
+          if (!modal.classList.contains('active') || !e.changedTouches || !e.changedTouches[0]) return;
+          const diffX = e.changedTouches[0].screenX - modalTouchX;
+          const diffY = e.changedTouches[0].screenY - modalTouchY;
+          if (Math.abs(diffX) > 45 && Math.abs(diffX) > Math.abs(diffY) * 1.2) {
+            if (diffX < 0) {
+              navigateLightbox(1);
+            } else {
+              navigateLightbox(-1);
+            }
+          }
+        }, { passive: true });
+      }
+
       renderGallery();
       if (typeof window.refreshScrollAnimations === 'function') {
         window.refreshScrollAnimations();
@@ -652,17 +740,18 @@
         });
       });
 
-      // Touch swipe support for mobile
+      // Touch swipe support for mobile (guarded against vertical page scroll)
       let touchStartX = 0;
-      let touchEndX = 0;
+      let touchStartY = 0;
       hero.addEventListener('touchstart', function(e) {
         touchStartX = e.changedTouches[0].screenX;
+        touchStartY = e.changedTouches[0].screenY;
       }, { passive: true });
 
       hero.addEventListener('touchend', function(e) {
-        touchEndX = e.changedTouches[0].screenX;
-        const diffX = touchEndX - touchStartX;
-        if (Math.abs(diffX) > 40) {
+        const diffX = e.changedTouches[0].screenX - touchStartX;
+        const diffY = e.changedTouches[0].screenY - touchStartY;
+        if (Math.abs(diffX) > 45 && Math.abs(diffX) > Math.abs(diffY) * 1.2) {
           if (diffX < 0) {
             goToSlide(currentIndex + 1);
           } else {

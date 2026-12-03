@@ -201,10 +201,142 @@
     onScroll();
   }
 
+  // Inject Mobile Slide-Out Drawer Menu (works across all pages)
+  function setupMobileDrawer() {
+    const mobileBtn = document.querySelector('.mobile-btn');
+    const desktopNavList = document.querySelector('header nav ul');
+    if (!mobileBtn || !desktopNavList || document.querySelector('.mobile-drawer')) return;
+
+    mobileBtn.setAttribute('aria-expanded', 'false');
+    mobileBtn.setAttribute('aria-controls', 'mobile-nav-drawer');
+
+    // Backdrop overlay
+    const backdrop = document.createElement('div');
+    backdrop.className = 'mobile-drawer-backdrop';
+    backdrop.setAttribute('aria-hidden', 'true');
+
+    // Slide-out drawer
+    const drawer = document.createElement('aside');
+    drawer.id = 'mobile-nav-drawer';
+    drawer.className = 'mobile-drawer';
+    drawer.setAttribute('role', 'dialog');
+    drawer.setAttribute('aria-modal', 'true');
+    drawer.setAttribute('aria-label', '모바일 메뉴');
+    drawer.setAttribute('aria-hidden', 'true');
+
+    // Clone navigation links from header nav (keeps active state and page-relative links exact)
+    const navItemsHtml = Array.from(desktopNavList.querySelectorAll('a'))
+      .map(link => {
+        const isActive = link.classList.contains('active') ? ' active' : '';
+        return `<li><a href="${link.getAttribute('href')}" class="mobile-drawer-link${isActive}">${link.textContent.trim()}</a></li>`;
+      })
+      .join('');
+
+    drawer.innerHTML = `
+      <div class="mobile-drawer-header">
+        <a href="index.html" class="mobile-drawer-brand">
+          <img src="images/logo_transparent.png" alt="샬롬자유학교 로고">
+          <div class="mobile-drawer-brand-text">
+            <strong>샬롬자유학교</strong>
+            <span>SHALOM FREEDOM ALTERNATIVE SCHOOL</span>
+          </div>
+        </a>
+        <button type="button" class="mobile-drawer-close" aria-label="메뉴 닫기">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <div class="mobile-drawer-body">
+        <ul class="mobile-drawer-nav">
+          ${navItemsHtml}
+        </ul>
+      </div>
+      <div class="mobile-drawer-footer">
+        <div class="mobile-drawer-contact">
+          <p class="mobile-drawer-contact-title">학교 안내</p>
+          <p>전화: 031-581-6767 / 010-5528-9596</p>
+          <p>경기도 가평군 북면 석장모루길 11 2층</p>
+        </div>
+        <div class="mobile-drawer-social">
+          <a href="https://www.youtube.com/@devote7joy" target="_blank" rel="noopener noreferrer" class="mobile-drawer-social-btn" aria-label="유튜브">
+            <img src="images/icon_youtube.svg" alt="유튜브">
+          </a>
+          <a href="https://www.instagram.com/shalom_freedom/" target="_blank" rel="noopener noreferrer" class="mobile-drawer-social-btn" aria-label="인스타그램">
+            <img src="images/icon_instagram.svg" alt="인스타그램">
+          </a>
+          <a href="https://m.blog.naver.com/sfcy2019?tab=1" target="_blank" rel="noopener noreferrer" class="mobile-drawer-social-btn" aria-label="네이버 블로그">
+            <img src="images/icon_naver_blog.svg" alt="네이버 블로그">
+          </a>
+          <a href="https://www.facebook.com/share/18oFF7Y9Ua/?mibextid=wwXIfr" target="_blank" rel="noopener noreferrer" class="mobile-drawer-social-btn" aria-label="페이스북">
+            <img src="images/icon_facebook.svg" alt="페이스북">
+          </a>
+        </div>
+      </div>
+    `;
+
+    document.body.appendChild(backdrop);
+    document.body.appendChild(drawer);
+
+    const closeBtn = drawer.querySelector('.mobile-drawer-close');
+
+    function openDrawer() {
+      drawer.classList.add('is-open');
+      backdrop.classList.add('is-open');
+      drawer.setAttribute('aria-hidden', 'false');
+      backdrop.setAttribute('aria-hidden', 'false');
+      mobileBtn.setAttribute('aria-expanded', 'true');
+      document.body.classList.add('drawer-open');
+    }
+
+    function closeDrawer() {
+      drawer.classList.remove('is-open');
+      backdrop.classList.remove('is-open');
+      drawer.setAttribute('aria-hidden', 'true');
+      backdrop.setAttribute('aria-hidden', 'true');
+      mobileBtn.setAttribute('aria-expanded', 'false');
+      document.body.classList.remove('drawer-open');
+    }
+
+    mobileBtn.addEventListener('click', function () {
+      if (drawer.classList.contains('is-open')) {
+        closeDrawer();
+      } else {
+        openDrawer();
+      }
+    });
+
+    if (closeBtn) {
+      closeBtn.addEventListener('click', closeDrawer);
+    }
+
+    backdrop.addEventListener('click', closeDrawer);
+
+    drawer.querySelectorAll('a').forEach(link => {
+      link.addEventListener('click', function () {
+        closeDrawer();
+      });
+    });
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && drawer.classList.contains('is-open')) {
+        closeDrawer();
+      }
+    });
+
+    window.addEventListener('resize', function () {
+      if (window.innerWidth > 768 && drawer.classList.contains('is-open')) {
+        closeDrawer();
+      }
+    });
+  }
+
   // Bootstrap when DOM is ready
   function init() {
     const progressBar = setupProgressBar();
     const scrollTopBtn = setupScrollTopBtn();
+    setupMobileDrawer();
 
     initObserver();
     attachRevealClasses();
