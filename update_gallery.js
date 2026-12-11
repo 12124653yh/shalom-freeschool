@@ -7,21 +7,26 @@ const outputFile = path.join(__dirname, 'gallery_data.js');
 
 let gitDebounceTimer = null;
 let isPushing = false;
+let pendingPush = false;
 
 // GitHub & Vercel 실시간 자동 푸시 함수
 function scheduleGitPush() {
   clearTimeout(gitDebounceTimer);
   gitDebounceTimer = setTimeout(() => {
-    if (isPushing) return;
+    if (isPushing) {
+      pendingPush = true;
+      return;
+    }
     isPushing = true;
+    pendingPush = false;
     console.log(`[${new Date().toLocaleTimeString()}] [자동 배포] 변경된 갤러리 사진을 GitHub 및 Vercel로 업로드 중...`);
 
-    const cmd = 'git add "갤러리 샬롬 사진" gallery_data.js && git commit -m "feat: 갤러리 사진 자동 갱신" && git push origin main';
+    const cmd = 'git add -A -- "갤러리 샬롬 사진" gallery_data.js && git commit -m "feat: 갤러리 사진 자동 갱신" && git push origin main';
     exec(cmd, { cwd: __dirname }, (err, stdout, stderr) => {
       isPushing = false;
       if (err) {
         // 이미 최신 상태이거나 변경사항이 없는 경우는 에러가 아님
-        if (err.message && err.message.includes('nothing to commit')) {
+        if ((err.message && err.message.includes('nothing to commit')) || (stdout && stdout.includes('nothing to commit'))) {
           console.log(`[${new Date().toLocaleTimeString()}] [자동 배포] 이미 최신 상태입니다.`);
         } else {
           console.error(`[${new Date().toLocaleTimeString()}] [자동 배포 안내] 깃허브 업로드 실패 (네트워크 확인 필요):`, err.message);
@@ -29,8 +34,14 @@ function scheduleGitPush() {
       } else {
         console.log(`[${new Date().toLocaleTimeString()}] [자동 배포 완료] 깃허브 푸시 성공! 약 20초 후 Vercel 사이트에 자동 반영됩니다.`);
       }
+
+      // 푸시 도중 추가 변경이 있었으면 누락되지 않도록 한 번 더 자동 배포
+      if (pendingPush) {
+        pendingPush = false;
+        scheduleGitPush();
+      }
     });
-  }, 4000); // 4초 대기 (여러 장의 사진을 한 번에 복사할 때 묶어서 한 번만 커밋/푸시)
+  }, 4000); // 4초 대기 (여러 장의 사진을 한 번에 복사/삭제할 때 묶어서 한 번만 커밋/푸시)
 }
 
 function updateGallery() {
