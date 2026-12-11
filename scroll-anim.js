@@ -224,11 +224,42 @@
     drawer.setAttribute('aria-label', '모바일 메뉴');
     drawer.setAttribute('aria-hidden', 'true');
 
-    // Clone navigation links from header nav (keeps active state and page-relative links exact)
-    const navItemsHtml = Array.from(desktopNavList.querySelectorAll('a'))
-      .map(link => {
-        const isActive = link.classList.contains('active') ? ' active' : '';
-        return `<li><a href="${link.getAttribute('href')}" class="mobile-drawer-link${isActive}">${link.textContent.trim()}</a></li>`;
+    // Clone top-level navigation items & nested dropdowns from header nav
+    const navItemsHtml = Array.from(desktopNavList.children)
+      .map(li => {
+        const mainLink = li.querySelector(':scope > a');
+        if (!mainLink) return '';
+        const label = mainLink.textContent.trim();
+        const isActive = mainLink.classList.contains('active');
+        const dropdown = li.querySelector(':scope > .nav-dropdown');
+
+        if (dropdown) {
+          const subLinks = Array.from(dropdown.querySelectorAll('a'));
+          const hasActiveChild = subLinks.some(sub => sub.classList.contains('active'));
+          const expandedClass = (isActive || hasActiveChild) ? ' is-expanded' : '';
+          const subHtml = subLinks
+            .map(sub => {
+              const subActive = sub.classList.contains('active') ? ' active' : '';
+              return `<li><a href="${sub.getAttribute('href')}" class="mobile-drawer-sublink${subActive}">${sub.textContent.trim()}</a></li>`;
+            })
+            .join('');
+
+          return `
+            <li class="mobile-drawer-group${expandedClass}">
+              <button type="button" class="mobile-drawer-toggle${isActive ? ' active' : ''}" aria-expanded="${isActive || hasActiveChild ? 'true' : 'false'}">
+                <span>${label}</span>
+                <svg class="mobile-drawer-toggle-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="6 9 12 15 18 9"></polyline>
+                </svg>
+              </button>
+              <ul class="mobile-drawer-sublist">
+                ${subHtml}
+              </ul>
+            </li>
+          `;
+        }
+
+        return `<li><a href="${mainLink.getAttribute('href')}" class="mobile-drawer-link${isActive ? ' active' : ''}">${label}</a></li>`;
       })
       .join('');
 
@@ -312,6 +343,15 @@
     }
 
     backdrop.addEventListener('click', closeDrawer);
+
+    drawer.querySelectorAll('.mobile-drawer-toggle').forEach(toggleBtn => {
+      toggleBtn.addEventListener('click', function () {
+        const group = toggleBtn.closest('.mobile-drawer-group');
+        if (!group) return;
+        const expanded = group.classList.toggle('is-expanded');
+        toggleBtn.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+      });
+    });
 
     drawer.querySelectorAll('a').forEach(link => {
       link.addEventListener('click', function () {

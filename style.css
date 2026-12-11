@@ -141,30 +141,46 @@ header {
 }
 
 /* Nav links aligned to the right */
-nav {
+header nav {
   margin-left: auto;
-}
-
-nav ul {
+  height: 100%;
   display: flex;
   align-items: center;
-  gap: 32px;
 }
 
-nav ul li a {
+header nav > ul {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  height: 100%;
+}
+
+header nav > ul > li {
+  position: relative;
+  height: 100%;
+  display: flex;
+  align-items: center;
+}
+
+header nav > ul > li > a {
   font-size: 1rem;
   font-weight: 600;
   color: var(--text-body-dark);
-  padding: 8px 4px;
+  padding: 10px 4px;
   position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
 }
 
-nav ul li a:hover,
-nav ul li a.active {
+header nav > ul > li > a:hover,
+header nav > ul > li > a.active,
+header nav > ul > li.nav-item-dropdown:hover > a {
   color: var(--green-primary);
 }
 
-nav ul li a::after {
+header nav > ul > li > a::after {
   content: '';
   position: absolute;
   bottom: 0;
@@ -175,9 +191,86 @@ nav ul li a::after {
   transition: width 0.25s ease;
 }
 
-nav ul li a:hover::after,
-nav ul li a.active::after {
+header nav > ul > li > a:hover::after,
+header nav > ul > li > a.active::after,
+header nav > ul > li.nav-item-dropdown:hover > a::after {
   width: 100%;
+}
+
+.nav-caret {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  transition: transform 0.25s ease;
+  opacity: 0.72;
+}
+
+.nav-item-dropdown:hover .nav-caret,
+.nav-item-dropdown:focus-within .nav-caret {
+  transform: rotate(180deg);
+  opacity: 1;
+}
+
+/* Desktop Hover Dropdown Menu */
+.nav-dropdown {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%) translateY(8px);
+  min-width: 184px;
+  background-color: rgba(255, 255, 255, 0.99);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--border-green-light);
+  border-top: 3px solid var(--green-primary);
+  border-radius: 0 0 var(--radius-md) var(--radius-md);
+  box-shadow: 0 12px 32px rgba(18, 43, 30, 0.14);
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.22s ease, transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.22s;
+  z-index: 1200;
+}
+
+.nav-item-dropdown:hover .nav-dropdown,
+.nav-item-dropdown:focus-within .nav-dropdown {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateX(-50%) translateY(0);
+}
+
+.nav-dropdown li {
+  width: 100%;
+}
+
+.nav-dropdown li a {
+  display: block;
+  width: 100%;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  font-size: 0.93rem;
+  font-weight: 600;
+  color: var(--text-body-dark);
+  white-space: nowrap;
+  transition: background-color 0.18s ease, color 0.18s ease, padding-left 0.18s ease;
+}
+
+.nav-dropdown li a:hover,
+.nav-dropdown li a.active {
+  background-color: var(--green-tint);
+  color: var(--green-primary);
+  padding-left: 18px;
+}
+
+/* Blank subpage container (아직 내용 없는 페이지용) */
+.blank-page-main {
+  min-height: 62vh;
+  background-color: var(--bg-page);
 }
 
 .mobile-btn {
@@ -1690,6 +1783,77 @@ footer {
 
 .mobile-drawer-link.active::after {
   color: var(--green-primary);
+}
+
+.mobile-drawer-group {
+  display: flex;
+  flex-direction: column;
+}
+
+.mobile-drawer-toggle {
+  width: 100%;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  font-family: inherit;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 13px 16px;
+  border-radius: var(--radius-sm);
+  font-size: 1.04rem;
+  font-weight: 600;
+  color: var(--text-body-dark);
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.mobile-drawer-toggle.active,
+.mobile-drawer-group.is-expanded > .mobile-drawer-toggle {
+  background-color: var(--green-tint);
+  color: var(--green-primary);
+  font-weight: 700;
+}
+
+.mobile-drawer-toggle-icon {
+  transition: transform 0.25s ease;
+  color: var(--green-medium);
+  flex-shrink: 0;
+}
+
+.mobile-drawer-group.is-expanded > .mobile-drawer-toggle .mobile-drawer-toggle-icon {
+  transform: rotate(180deg);
+  color: var(--green-primary);
+}
+
+.mobile-drawer-sublist {
+  display: none;
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px 0 8px 16px;
+  margin-left: 14px;
+  border-left: 2px solid var(--border-green-light);
+}
+
+.mobile-drawer-group.is-expanded > .mobile-drawer-sublist {
+  display: flex;
+}
+
+.mobile-drawer-sublink {
+  display: block;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  font-size: 0.95rem;
+  font-weight: 500;
+  color: var(--text-muted);
+  transition: background-color 0.18s ease, color 0.18s ease;
+}
+
+.mobile-drawer-sublink:hover,
+.mobile-drawer-sublink:active,
+.mobile-drawer-sublink.active {
+  background-color: var(--green-tint-card);
+  color: var(--green-primary);
+  font-weight: 700;
 }
 
 .mobile-drawer-footer {
